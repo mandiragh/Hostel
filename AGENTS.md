@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## MeroHostel architecture
+- Keep the public `/` dashboard and `/preview/$module` limited to labelled sample content; real records live only beneath the client-only `_authenticated` layout to prevent private-data exposure.
+- Use shared hostel presentation modules under `src/components/hostel` and metadata/module definitions in `src/lib/hostel.ts` so future modules can evolve independently.
+- Provision administrator accounts through Cloud Users with public signup disabled; every provisioned account is an administrator, and profiles remain owner-only.
+- Keep profile preferences and editable blocks in Cloud tables with RLS; use TanStack Query for reads and mutation invalidation instead of browser storage.

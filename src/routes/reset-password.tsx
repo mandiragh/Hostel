@@ -1,0 +1,15 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { LockKeyhole } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { pageHead } from '@/lib/hostel';
+import { useLanguage } from '@/components/hostel/language';
+export const Route = createFileRoute('/reset-password')({ head: () => pageHead('Reset password'), component: ResetPassword });
+function ResetPassword() {
+  const { t } = useLanguage();
+  const [recovery, setRecovery] = useState(false); const [ready, setReady] = useState(false);
+  const [password, setPassword] = useState(''); const [confirmation, setConfirmation] = useState(''); const [message, setMessage] = useState(''); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  useEffect(() => { const recoveryLink = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery'; void supabase.auth.getSession().then(({ data }) => { setRecovery(recoveryLink && !!data.session); setReady(true); }); }, []);
+  async function submit(e: FormEvent) { e.preventDefault(); if (password !== confirmation) { setMessage(t('Your passwords do not match.', 'पासवर्डहरू मिलेनन्।')); return; } setBusy(true); const { error } = await supabase.auth.updateUser({ password }); setBusy(false); if (error) setMessage(t('The password could not be changed. Request a new reset link and try again.', 'पासवर्ड परिवर्तन भएन। नयाँ लिङ्क मागेर प्रयास गर्नुहोस्।')); else { setDone(true); await supabase.auth.signOut(); } }
+  return <div className="auth-form-side min-h-screen"><div className="auth-card"><span className="stat-icon tone-teal"><LockKeyhole size={22}/></span><h2>{t('Set a new password', 'नयाँ पासवर्ड राख्नुहोस्')}</h2>{!ready ? <p>{t('Checking your reset link…', 'लिङ्क जाँच हुँदैछ…')}</p> : done ? <div role="status" className="auth-message">{t('Your password has been changed. Sign in with your new password.', 'पासवर्ड परिवर्तन भयो। नयाँ पासवर्डले लगइन गर्नुहोस्।')}</div> : !recovery ? <p role="alert">{t('Open the password reset link from your email to continue. If it has expired, request a new link.', 'जारी राख्न इमेलको पासवर्ड लिङ्क खोल्नुहोस्। म्याद सकिएको भए नयाँ लिङ्क माग्नुहोस्।')}</p> : <form onSubmit={submit}><label>{t('New password', 'नयाँ पासवर्ड')}<input type="password" minLength={8} required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)}/></label><label>{t('Confirm password', 'पासवर्ड पुष्टि')}<input type="password" minLength={8} required autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)}/></label>{message && <p role="alert" className="auth-message auth-error">{message}</p>}<button className="primary-button" disabled={busy}>{busy ? t('Saving…', 'सुरक्षित गर्दै…') : t('Save new password', 'नयाँ पासवर्ड सुरक्षित गर्नुहोस्')}</button></form>}<Link className="auth-back" to="/auth">{t('Back to sign in', 'लगइनमा फर्कनुहोस्')}</Link></div></div>;
+}

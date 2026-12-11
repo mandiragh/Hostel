@@ -1,0 +1,17 @@
+CREATE TABLE public.profiles (id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, display_name text NOT NULL DEFAULT '', language text NOT NULL DEFAULT 'en' CHECK (language IN ('en','ne')));
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT ALL ON public.profiles TO service_role;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own profile" ON public.profiles FOR SELECT TO authenticated USING (id = (select auth.uid()));
+CREATE POLICY "Edit own profile" ON public.profiles FOR UPDATE TO authenticated USING (id = (select auth.uid())) WITH CHECK (id = (select auth.uid()));
+CREATE FUNCTION public.create_administrator_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$ BEGIN INSERT INTO public.profiles(id, display_name) VALUES (NEW.id, COALESCE(NEW.raw_user_meta_data->>'display_name','')); RETURN NEW; END; $$;
+REVOKE EXECUTE ON FUNCTION public.create_administrator_profile() FROM public, anon, authenticated;
+CREATE TRIGGER merohostel_profile_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.create_administrator_profile();
+INSERT INTO public.profiles (id) SELECT id FROM auth.users ON CONFLICT DO NOTHING;
+CREATE TABLE public.blocks (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text NOT NULL CHECK (char_length(trim(name)) BETWEEN 1 AND 60), designation text NOT NULL DEFAULT 'unassigned' CHECK (designation IN ('unassigned','boys','girls')));
+GRANT SELECT, UPDATE ON public.blocks TO authenticated;
+GRANT ALL ON public.blocks TO service_role;
+ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Administrators read blocks" ON public.blocks FOR SELECT TO authenticated USING ((select auth.uid()) IS NOT NULL);
+CREATE POLICY "Administrators edit blocks" ON public.blocks FOR UPDATE TO authenticated USING ((select auth.uid()) IS NOT NULL) WITH CHECK ((select auth.uid()) IS NOT NULL);
+INSERT INTO public.blocks (name) VALUES ('Block A'), ('Block B');
